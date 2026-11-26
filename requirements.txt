@@ -1,0 +1,1 @@
+# Pure Python standard library server — no external packages required

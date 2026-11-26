@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Xtuti Admin Panel | Manage Products &amp; Orders</title>
+  <link rel="icon" type="image/png" href="/static/images/logo/xtuti-logo-square.png?v=4" />
+  <link rel="stylesheet" href="/static/styles.css" />
+  <style>
+    .admin-wrap { max-width: 1180px; margin: 28px auto 60px; padding: 0 18px; }
+    .login-card { max-width: 400px; margin: 70px auto; background: #fff; border: 1px solid var(--border); border-radius: var(--radius); padding: 28px; box-shadow: var(--shadow); }
+    .login-card h1 { margin: 0 0 8px; font-size: 1.45rem; color: var(--primary); }
+    .admin-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 20px; }
+    .admin-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+    .card-panel { background: #fff; border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-bottom: 22px; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+    .form-field { display: flex; flex-direction: column; gap: 5px; }
+    .form-field label { font-size: 0.82rem; font-weight: 600; color: var(--muted); }
+    .form-field input, .form-field select, .form-field textarea {
+      padding: 9px 11px; border: 1px solid var(--border); border-radius: 8px; font-family: inherit; font-size: 0.9rem;
+    }
+    .full-span { grid-column: 1 / -1; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    th { font-size: 0.78rem; text-transform: uppercase; color: var(--muted); }
+    .thumb { width: 46px; height: 46px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border); }
+    .inline-num { width: 82px; padding: 5px 7px; border: 1px solid var(--border); border-radius: 6px; }
+    .btn-sm { padding: 6px 10px; font-size: 0.8rem; border-radius: 6px; }
+    .btn-danger { background: #b42318; color: #fff; border: none; cursor: pointer; }
+    .btn-danger:hover { background: #911d14; }
+    .status-msg { margin-top: 10px; font-size: 0.88rem; font-weight: 600; }
+    .status-ok { color: var(--success); }
+    .status-err { color: #b42318; }
+  </style>
+</head>
+<body>
+  <div class="top-bar">
+    <div class="container top-bar-inner">
+      <div class="top-contact">
+        <a href="tel:+919810069119" class="contact-pill">Mobile: <strong>9810069119</strong></a>
+        <span class="contact-pill">Email: <strong>xtutithestore_@hotmail.com</strong></span>
+      </div>
+      <a href="/" class="contact-pill"><strong>&larr; View Storefront</strong></a>
+    </div>
+  </div>
+
+  <!-- Login View -->
+  <section id="loginView" class="login-card">
+    <h1>Xtuti Admin Login</h1>
+    <p style="color: var(--muted); font-size: 0.9rem; margin-top: 0;">
+      Products add, edit, remove aur orders dekhne ke liye login karein.
+    </p>
+    <form id="loginForm" class="checkout-form">
+      <input type="text" id="adminUsername" placeholder="Admin Username" required autocomplete="username" />
+      <input type="password" id="adminPassword" placeholder="Admin Password" required autocomplete="current-password" />
+      <button type="submit" class="btn btn-primary btn-full">Login to Admin</button>
+    </form>
+    <p id="loginError" class="status-msg status-err hidden"></p>
+  </section>
+
+  <!-- Admin Dashboard -->
+  <main id="adminView" class="admin-wrap hidden">
+    <div class="admin-top">
+      <div style="display: flex; align-items: center; gap: 14px;">
+        <img src="/static/images/logo/xtuti-logo-header.png?v=4" alt="Xtuti" style="height: 78px; width: 78px; object-fit: contain; border-radius: 6px; background: #fff;" />
+        <div>
+          <h1 style="margin: 0; font-family: 'Cormorant Garamond', Georgia, serif;">Xtuti Store Admin</h1>
+          <p style="margin: 2px 0 0; color: var(--muted); font-size: 0.9rem;">
+            Total Products: <strong id="adminTotalCount">0</strong>
+          </p>
+        </div>
+      </div>
+      <div style="display: flex; gap: 10px;">
+        <a href="/" target="_blank" class="btn btn-outline">Open Store</a>
+        <button type="button" id="logoutBtn" class="btn btn-outline">Logout</button>
+      </div>
+    </div>
+
+    <div class="admin-tabs">
+      <button type="button" class="cat-tab active" data-tab="productsTab">All Products (Edit / Remove)</button>
+      <button type="button" class="cat-tab" data-tab="addTab">+ Add Single Product</button>
+      <button type="button" class="cat-tab" data-tab="catTab">Categories</button>
+      <button type="button" class="cat-tab" data-tab="bulkTab">Bulk CSV Upload</button>
+      <button type="button" class="cat-tab" data-tab="ordersTab">Customer Orders</button>
+      <button type="button" class="cat-tab" data-tab="upiTab">UPI &amp; Social Settings</button>
+      <button type="button" class="cat-tab" data-tab="usersTab">Admin Users</button>
+    </div>
+
+    <!-- Tab 1: Products List -->
+    <section id="productsTab" class="card-panel">
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; margin-bottom: 14px;">
+        <input type="search" id="adminSearch" class="search-input" style="max-width: 340px;" placeholder="Search SKU, name, category..." />
+        <button type="button" id="refreshBtn" class="btn btn-outline btn-sm">Refresh List</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Photo</th>
+              <th>SKU</th>
+              <th>Name &amp; Category</th>
+              <th>Price (&#8377;)</th>
+              <th>Stock</th>
+              <th>Featured</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="adminProductRows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Tab 2: Add Single Product -->
+    <section id="addTab" class="card-panel hidden">
+      <h2 style="margin-top: 0;">Add New Product</h2>
+      <form id="addProductForm" class="form-grid">
+        <div class="form-field">
+          <label for="newSku">SKU *</label>
+          <input type="text" id="newSku" placeholder="e.g. XT-042" required />
+        </div>
+        <div class="form-field">
+          <label for="newName">Product Name *</label>
+          <input type="text" id="newName" placeholder="e.g. Brass Diya Set" required />
+        </div>
+        <div class="form-field">
+          <label for="newCategory">Category *</label>
+          <input type="text" id="newCategory" list="categorySuggestions" placeholder="e.g. Idols & Pooja Decor" required />
+          <datalist id="categorySuggestions">
+            <option value="Idols & Pooja Decor"></option>
+            <option value="Door Hangings & Torans"></option>
+            <option value="Serveware & Tableware"></option>
+            <option value="Candle Holders & Lanterns"></option>
+            <option value="Games & Table Accents"></option>
+            <option value="Home Decor & Vases"></option>
+            <option value="Bath & Vanity"></option>
+          </datalist>
+        </div>
+        <div class="form-field">
+          <label for="newPrice">Price (&#8377;) *</label>
+          <input type="number" id="newPrice" min="0" placeholder="2500" required />
+        </div>
+        <div class="form-field">
+          <label for="newStock">Stock *</label>
+          <input type="number" id="newStock" min="0" value="25" required />
+        </div>
+        <div class="form-field">
+          <label for="newImageFile">Product Photo (Upload)</label>
+          <input type="file" id="newImageFile" accept="image/*" />
+        </div>
+        <div class="form-field full-span">
+          <label for="newShortDesc">Short Description</label>
+          <input type="text" id="newShortDesc" placeholder="Short tagline shown on product card" />
+        </div>
+        <div class="form-field full-span">
+          <label for="newDesc">Full Description</label>
+          <textarea id="newDesc" rows="3" placeholder="Detailed description shown in Quick View"></textarea>
+        </div>
+        <div class="form-field full-span" style="flex-direction: row; align-items: center; gap: 8px;">
+          <input type="checkbox" id="newFeatured" style="width: auto;" />
+          <label for="newFeatured" style="margin: 0; color: var(--text);">Mark as Featured Product</label>
+        </div>
+        <div class="full-span">
+          <button type="submit" class="btn btn-primary">Add Product to Store</button>
+          <p id="addStatus" class="status-msg hidden"></p>
+        </div>
+      </form>
+    </section>
+
+    <!-- Tab: Categories Manager -->
+    <section id="catTab" class="card-panel hidden">
+      <h2 style="margin-top: 0;">Manage Categories</h2>
+      <p style="color: var(--muted); font-size: 0.9rem;">
+        Nayi category banayein, rename karein, ya delete karein. Yahan banayi gayi categories storefront ke filter pills aur Add Product dropdown mein automatically dikhengi.
+      </p>
+      <form id="addCategoryForm" style="display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px;">
+        <input type="text" id="newCategoryInput" class="search-input" style="max-width: 320px;" placeholder="New Category Name (e.g. Platters)" required />
+        <button type="submit" class="btn btn-primary">+ Create Category</button>
+      </form>
+      <p id="catStatus" class="status-msg hidden"></p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Category Name</th>
+              <th>Products</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="adminCategoryRows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Tab 3: Bulk CSV & Images Upload -->
+    <section id="bulkTab" class="card-panel hidden">
+      <div style="border: 2px dashed var(--accent); border-radius: 10px; padding: 18px; background: var(--bg); margin-bottom: 20px;">
+        <h2 style="margin-top: 0;">Step 1: Bulk Upload Product Photos (Multiple ek saath)</h2>
+        <p style="color: var(--muted); font-size: 0.9rem;">
+          Ek saath multiple photos select karke upload karein. Agar photo ka naam <strong>SKU</strong> (jaise <code>XT-042.jpg</code>) ya <strong>Product Name</strong> (jaise <code>brass-diya-set.jpg</code>) se match karega, to photo product se <strong>automatically link</strong> ho jayegi.
+        </p>
+        <div class="form-field" style="max-width: 420px; margin-bottom: 12px;">
+          <label for="bulkImagesInput">Select Multiple Photos (Ctrl + A / Multi-select)</label>
+          <input type="file" id="bulkImagesInput" accept="image/*" multiple style="border: 1px solid var(--border); background: #fff;" />
+        </div>
+        <button type="button" id="bulkImagesBtn" class="btn btn-primary">Upload Selected Photos</button>
+        <p id="bulkImagesStatus" class="status-msg hidden"></p>
+      </div>
+
+      <div style="border: 2px dashed var(--primary); border-radius: 10px; padding: 18px; background: var(--bg);">
+        <h2 style="margin-top: 0;">Step 2: Bulk Add / Update Products via CSV</h2>
+        <p style="color: var(--muted); font-size: 0.9rem;">
+          Apna Excel sheet <code>.csv</code> format mein save karke yahan upload karein (same columns: <code>SKU, Name, Regular price, Stock, Categories, Short description, Description, Is featured?</code>). Matching SKU update ho jayega aur naye SKU add ho jayenge.
+        </p>
+        <div class="form-field" style="max-width: 360px; margin-bottom: 12px;">
+          <label for="csvFileInput">Choose CSV File</label>
+          <input type="file" id="csvFileInput" accept=".csv,text/csv" style="border: 1px solid var(--border); background: #fff;" />
+        </div>
+        <div class="form-field" style="margin-bottom: 12px;">
+          <label for="csvTextArea">Or Paste CSV Text</label>
+          <textarea id="csvTextArea" rows="6" placeholder="SKU,Name,Regular price,Stock,Categories,Short description,Description,Is featured?"></textarea>
+        </div>
+        <button type="button" id="bulkUploadBtn" class="btn btn-primary">Import CSV Products</button>
+        <p id="bulkStatus" class="status-msg hidden"></p>
+      </div>
+    </section>
+
+    <!-- Tab 4: Orders -->
+    <section id="ordersTab" class="card-panel hidden">
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px;">
+        <h2 style="margin: 0;">Customer Orders</h2>
+        <div style="display: flex; gap: 8px;">
+          <button type="button" id="downloadOrdersBtn" class="btn btn-primary btn-sm">Download Excel (.csv)</button>
+          <button type="button" id="refreshOrdersBtn" class="btn btn-outline btn-sm">Refresh Orders</button>
+        </div>
+      </div>
+      <div id="ordersList"></div>
+    </section>
+
+    <!-- Tab 5: UPI & Social Settings -->
+    <section id="upiTab" class="card-panel hidden">
+      <h2 style="margin-top: 0;">UPI &amp; Social Media Settings</h2>
+      <p style="color: var(--muted); font-size: 0.9rem;">
+        Yahan apna <strong>UPI ID</strong> aur <strong>Facebook / Instagram links</strong> set karein. Save karte hi storefront par automatically update ho jayega.
+      </p>
+      <form id="upiSettingsForm" class="form-grid" style="max-width: 660px;">
+        <div class="form-field">
+          <label for="settingUpiId">UPI ID *</label>
+          <input type="text" id="settingUpiId" placeholder="e.g. 9810069119@ybl" required />
+        </div>
+        <div class="form-field">
+          <label for="settingPayeeName">Payee / Business Name *</label>
+          <input type="text" id="settingPayeeName" placeholder="Xtuti by Poonam Barman" required />
+        </div>
+        <div class="form-field">
+          <label for="settingFacebookUrl">Facebook Page Link</label>
+          <input type="url" id="settingFacebookUrl" placeholder="https://www.facebook.com/xtutipoonam/" />
+        </div>
+        <div class="form-field">
+          <label for="settingInstagramUrl">Instagram Profile Link</label>
+          <input type="url" id="settingInstagramUrl" placeholder="https://www.instagram.com/xtutihome" />
+        </div>
+        <div class="form-field full-span" style="flex-direction: row; align-items: center; gap: 8px;">
+          <input type="checkbox" id="settingCodEnabled" style="width: auto;" />
+          <label for="settingCodEnabled" style="margin: 0; color: var(--text);">Enable Cash on Delivery (COD) on Storefront</label>
+        </div>
+        <div class="full-span">
+          <button type="submit" class="btn btn-primary">Save Settings</button>
+          <p id="upiSettingsStatus" class="status-msg hidden"></p>
+        </div>
+      </form>
+    </section>
+
+    <!-- Tab 6: Admin Users -->
+    <section id="usersTab" class="card-panel hidden">
+      <h2 style="margin-top: 0;">Manage Admin Users &amp; Passwords</h2>
+      <p style="color: var(--muted); font-size: 0.9rem;">
+        Yahan aap apni marzi ke naye admin users aur passwords bana sakte hain, ya kisi bhi user ka password change kar sakte hain.
+      </p>
+      <form id="addUserForm" class="form-grid" style="max-width: 620px; margin-bottom: 18px;">
+        <div class="form-field">
+          <label for="newAdminUser">New Username *</label>
+          <input type="text" id="newAdminUser" placeholder="e.g. poonam" required />
+        </div>
+        <div class="form-field">
+          <label for="newAdminPass">Password (min 4 chars) *</label>
+          <input type="password" id="newAdminPass" minlength="4" placeholder="Enter password" required />
+        </div>
+        <div class="full-span">
+          <button type="submit" class="btn btn-primary">+ Create Admin User</button>
+          <p id="userStatus" class="status-msg hidden"></p>
+        </div>
+      </form>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Username</th>
+              <th>New Password</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="adminUserRows"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- In-Page Delete Confirmation Modal -->
+  <div id="confirmModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal-backdrop" id="confirmBackdrop"></div>
+    <div class="modal-card" style="max-width: 420px; padding: 24px; text-align: center;">
+      <h2 id="confirmTitle" style="margin: 0 0 10px; font-size: 1.25rem; color: var(--primary);">Confirm Delete</h2>
+      <p id="confirmMessage" style="margin: 0 0 20px; color: var(--muted); font-size: 0.94rem;"></p>
+      <div style="display: flex; gap: 10px; justify-content: center;">
+        <button type="button" id="confirmCancelBtn" class="btn btn-outline">Cancel</button>
+        <button type="button" id="confirmOkBtn" class="btn btn-danger">Yes, Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let adminToken = sessionStorage.getItem("xtuti_admin_token") || "";
+    let allProducts = [];
+
+    function askConfirm(message) {
+      return new Promise((resolve) => {
+        const modal = document.getElementById("confirmModal");
+        const msgEl = document.getElementById("confirmMessage");
+        const okBtn = document.getElementById("confirmOkBtn");
+        const cancelBtn = document.getElementById("confirmCancelBtn");
+        const backdrop = document.getElementById("confirmBackdrop");
+        msgEl.textContent = message;
+        modal.classList.remove("hidden");
+
+        const cleanup = (result) => {
+          modal.classList.add("hidden");
+          okBtn.removeEventListener("click", onOk);
+          cancelBtn.removeEventListener("click", onCancel);
+          backdrop.removeEventListener("click", onCancel);
+          resolve(result);
+        };
+        const onOk = () => cleanup(true);
+        const onCancel = () => cleanup(false);
+
+        okBtn.addEventListener("click", onOk);
+        cancelBtn.addEventListener("click", onCancel);
+        backdrop.addEventListener("click", onCancel);
+      });
+    }
+
+    const loginView = document.getElementById("loginView");
+    const adminView = document.getElementById("adminView");
+    const loginError = document.getElementById("loginError");
+
+    async function api(url, options = {}) {
+      const headers = { ...(options.headers || {}), "X-Admin-Token": adminToken };
+      if (options.body && !headers["Content-Type"]) headers["Content-Type"] = "application/json";
+      const res = await fetch(url, { ...options, headers });
+      const data = await res.json();
+      if (res.status === 401) {
+        adminToken = "";
+        sessionStorage.removeItem("xtuti_admin_token");
+        showLogin();
+        throw new Error(data.error || "Unauthorized");
+      }
+      if (!res.ok) throw new Error(data.error || "Request failed");
+      return data;
+    }
+
+    function showLogin() {
+      loginView.classList.remove("hidden");
+      adminView.classList.add("hidden");
+    }
+
+    function showAdmin() {
+      loginView.classList.add("hidden");
+      adminView.classList.remove("hidden");
+      loadProducts();
+    }
+
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      loginError.classList.add("hidden");
+      const username = document.getElementById("adminUsername").value.trim();
+      const password = document.getElementById("adminPassword").value;
+      try {
+        const res = await fetch("/api/admin/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username, password }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          loginError.textContent = "Wrong user Id and password";
+          loginError.classList.remove("hidden");
+          return;
+        }
+        adminToken = data.token;
+        sessionStorage.setItem("xtuti_admin_token", data.token);
+        showAdmin();
+      } catch {
+        loginError.textContent = "Server se connect nahi ho paaya.";
+        loginError.classList.remove("hidden");
+      }
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", () => {
+      adminToken = "";
+      sessionStorage.removeItem("xtuti_admin_token");
+      showLogin();
+    });
+
+    // Tabs
+    document.querySelectorAll("[data-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-tab]").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        ["productsTab", "addTab", "catTab", "bulkTab", "ordersTab", "upiTab", "usersTab"].forEach((id) => {
+          document.getElementById(id).classList.toggle("hidden", id !== btn.dataset.tab);
+        });
+        if (btn.dataset.tab === "catTab") loadCategories();
+        if (btn.dataset.tab === "ordersTab") loadOrders();
+        if (btn.dataset.tab === "upiTab") loadUpiSettings();
+        if (btn.dataset.tab === "usersTab") loadAdminUsers();
+      });
+    });
+
+    async function loadProducts() {
+      const [prodRes, catRes] = await Promise.all([
+        fetch("/api/products"),
+        fetch("/api/categories").catch(() => null),
+      ]);
+      allProducts = await prodRes.json();
+      if (catRes && catRes.ok) {
+        const cats = await catRes.json();
+        document.getElementById("categorySuggestions").innerHTML = cats
+          .map((c) => `<option value="${c}"></option>`)
+          .join("");
+      }
+      document.getElementById("adminTotalCount").textContent = allProducts.length;
+      suggestNextSku();
+      renderProductRows();
+    }
+
+    function suggestNextSku() {
+      const used = new Set(allProducts.map((p) => p.sku.toLowerCase()));
+      let maxNum = 0;
+      allProducts.forEach((p) => {
+        const m = /^XT-(\d+)$/i.exec(p.sku.trim());
+        if (m) maxNum = Math.max(maxNum, Number(m[1]));
+      });
+      let next = maxNum + 1;
+      while (used.has(`xt-${String(next).padStart(3, "0")}`)) next += 1;
+      const skuInput = document.getElementById("newSku");
+      if (skuInput && !skuInput.value.trim()) {
+        skuInput.value = `XT-${String(next).padStart(3, "0")}`;
+      }
+    }
+
+    document.getElementById("newSku").addEventListener("input", (e) => {
+      const val = e.target.value.trim().toLowerCase();
+      const statusEl = document.getElementById("addStatus");
+      const submitBtn = document.querySelector('#addProductForm button[type="submit"]');
+      const exists = val && allProducts.some((p) => p.sku.toLowerCase() === val);
+      if (exists) {
+        statusEl.textContent = `SKU "${e.target.value.trim()}" pehle se maujood hai — har product ka SKU alag hona chahiye!`;
+        statusEl.className = "status-msg status-err";
+        submitBtn.disabled = true;
+      } else {
+        if (statusEl.classList.contains("status-err")) statusEl.className = "status-msg hidden";
+        submitBtn.disabled = false;
+      }
+    });
+
+    function renderProductRows() {
+      const q = document.getElementById("adminSearch").value.trim().toLowerCase();
+      const filtered = allProducts.filter(
+        (p) => !q || p.sku.toLowerCase().includes(q) || p.name.toLowerCase().includes(q) || p.category.toLowerCase().includes(q)
+      );
+      const tbody = document.getElementById("adminProductRows");
+      tbody.innerHTML = filtered
+        .map(
+          (p) => `
+          <tr data-sku="${p.sku}">
+            <td><img src="${p.image}" alt="" class="thumb" /></td>
+            <td><strong>${p.sku}</strong></td>
+            <td>
+              <div><strong>${p.name}</strong></div>
+              <div style="font-size: 0.78rem; color: var(--muted);">${p.category}</div>
+            </td>
+            <td><input type="number" class="inline-num" data-field="price" value="${p.price}" min="0" /></td>
+            <td><input type="number" class="inline-num" data-field="stock" value="${p.stock}" min="0" /></td>
+            <td><input type="checkbox" data-field="featured" ${p.featured ? "checked" : ""} /></td>
+            <td style="white-space: nowrap;">
+              <button type="button" class="btn btn-outline btn-sm" data-save-sku="${p.sku}">Save</button>
+              <button type="button" class="btn-danger btn-sm" data-del-sku="${p.sku}">Remove</button>
+            </td>
+          </tr>
+        `
+        )
+        .join("");
+    }
+
+    document.getElementById("adminSearch").addEventListener("input", renderProductRows);
+    document.getElementById("refreshBtn").addEventListener("click", loadProducts);
+
+    document.getElementById("adminProductRows").addEventListener("click", async (e) => {
+      const saveBtn = e.target.closest("[data-save-sku]");
+      if (saveBtn) {
+        const sku = saveBtn.dataset.saveSku;
+        const row = saveBtn.closest("tr");
+        const price = Number(row.querySelector('[data-field="price"]').value);
+        const stock = Number(row.querySelector('[data-field="stock"]').value);
+        const featured = row.querySelector('[data-field="featured"]').checked;
+        saveBtn.textContent = "Saving...";
+        try {
+          await api(`/api/admin/products/${encodeURIComponent(sku)}`, {
+            method: "PUT",
+            body: JSON.stringify({ price, stock, featured }),
+          });
+          saveBtn.textContent = "Saved!";
+          setTimeout(() => (saveBtn.textContent = "Save"), 1200);
+          loadProducts();
+        } catch (err) {
+          alert(err.message);
+          saveBtn.textContent = "Save";
+        }
+        return;
+      }
+
+      const delBtn = e.target.closest("[data-del-sku]");
+      if (delBtn) {
+        const sku = delBtn.dataset.delSku;
+        if (!(await askConfirm(`Are you sure you want to delete product ${sku}?`))) return;
+        try {
+          await api(`/api/admin/products/${encodeURIComponent(sku)}`, { method: "DELETE" });
+          loadProducts();
+        } catch (err) {
+          alert(err.message);
+        }
+      }
+    });
+
+    function readFileAsDataURL(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    document.getElementById("addProductForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const statusEl = document.getElementById("addStatus");
+      statusEl.className = "status-msg hidden";
+
+      const fileInput = document.getElementById("newImageFile");
+      let image_data = "";
+      let image_name = "";
+      if (fileInput.files && fileInput.files[0]) {
+        image_data = await readFileAsDataURL(fileInput.files[0]);
+        image_name = fileInput.files[0].name;
+      }
+
+      try {
+        const created = await api("/api/admin/products", {
+          method: "POST",
+          body: JSON.stringify({
+            sku: document.getElementById("newSku").value,
+            name: document.getElementById("newName").value,
+            category: document.getElementById("newCategory").value,
+            price: document.getElementById("newPrice").value,
+            stock: document.getElementById("newStock").value,
+            short_description: document.getElementById("newShortDesc").value,
+            description: document.getElementById("newDesc").value,
+            featured: document.getElementById("newFeatured").checked,
+            image_data,
+            image_name,
+          }),
+        });
+        statusEl.textContent = `Product ${created.sku} ("${created.name}") add ho gaya!`;
+        statusEl.className = "status-msg status-ok";
+        e.target.reset();
+        await loadProducts();
+        document.getElementById("newSku").value = "";
+        suggestNextSku();
+      } catch (err) {
+        statusEl.textContent = err.message;
+        statusEl.className = "status-msg status-err";
+      }
+    });
+
+    document.getElementById("bulkImagesBtn").addEventListener("click", async () => {
+      const statusEl = document.getElementById("bulkImagesStatus");
+      const files = Array.from(document.getElementById("bulkImagesInput").files || []);
+      if (!files.length) {
+        statusEl.textContent = "Pehle kam se kam 1 photo select karein.";
+        statusEl.className = "status-msg status-err";
+        return;
+      }
+      statusEl.textContent = `Uploading ${files.length} photo(s)...`;
+      statusEl.className = "status-msg";
+      try {
+        const images = await Promise.all(
+          files.map(async (f) => ({ name: f.name, data: await readFileAsDataURL(f) }))
+        );
+        const res = await api("/api/admin/bulk-images", {
+          method: "POST",
+          body: JSON.stringify({ images }),
+        });
+        statusEl.textContent = `Done! ${res.uploaded} photo(s) uploaded, ${res.linked} product(s) auto-linked.`;
+        statusEl.className = "status-msg status-ok";
+        document.getElementById("bulkImagesInput").value = "";
+        loadProducts();
+      } catch (err) {
+        statusEl.textContent = err.message;
+        statusEl.className = "status-msg status-err";
+      }
+    });
+
+    document.getElementById("csvFileInput").addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      document.getElementById("csvTextArea").value = await file.text();
+    });
+
+    document.getElementById("bulkUploadBtn").addEventListener("click", async () => {
+      const statusEl = document.getElementById("bulkStatus");
+      statusEl.className = "status-msg hidden";
+      const csv_text = document.getElementById("csvTextArea").value;
+      try {
+        const res = await api("/api/admin/bulk-csv", {
+          method: "POST",
+          body: JSON.stringify({ csv_text }),
+        });
+        statusEl.textContent = `Done! Added: ${res.added}, Updated: ${res.updated}, Total Products: ${res.total}`;
+        statusEl.className = "status-msg status-ok";
+        loadProducts();
+      } catch (err) {
+        statusEl.textContent = err.message;
+        statusEl.className = "status-msg status-err";
+      }
+    });
+
+    async function loadOrders() {
+      const container = document.getElementById("ordersList");
+      try {
+        const orders = await api("/api/admin/orders");
+        if (!orders.length) {
+          container.innerHTML = '<p style="color: var(--muted);">No orders</p>';
+          return;
+        }
+        container.innerHTML = orders
+          .map(
+            (o) => {
+              const st = o.status || "Pending";
+              const isDone = st === "Completed";
+              const phoneDigits = String((o.customer && o.customer.phone) || "").replace(/\D/g, "").slice(-10);
+              const itemsText = (o.items || []).map((i) => `${i.name} (${i.sku}) x${i.qty}`).join(", ");
+              const waMsg = encodeURIComponent(
+                `Hello ${o.customer.name}, thank you for ordering from Xtuti!\nOrder ID: ${o.order_id}\nItems: ${itemsText}\nTotal: ₹${Number(o.total).toLocaleString("en-IN")}\nStatus: ${st}\nFor help call: 9810069119`
+              );
+              return `
+            <div style="border: 1px solid ${isDone ? "#1f7a4c" : "var(--border)"}; background: ${isDone ? "#f3fbf6" : "#fff"}; border-radius: 8px; padding: 12px; margin-bottom: 10px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+                <strong>${o.order_id} (${o.payment_method || "COD"})</strong>
+                <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                  <strong>&#8377;${Number(o.total).toLocaleString("en-IN")}</strong>
+                  <select class="sort-select" style="padding: 4px 8px; font-size: 0.82rem;" data-order-status="${o.order_id}">
+                    ${["Pending", "Paid", "Shipment Pending", "Shipped", "Completed", "Cancelled"]
+                      .map((opt) => `<option value="${opt}" ${st === opt ? "selected" : ""}>${opt}</option>`)
+                      .join("")}
+                  </select>
+                  ${phoneDigits.length === 10 ? `<a href="https://wa.me/91${phoneDigits}?text=${waMsg}" target="_blank" rel="noopener" class="btn btn-whatsapp btn-sm">WhatsApp Customer</a>` : ""}
+                  <button type="button" class="btn-danger btn-sm" data-del-order="${o.order_id}">Delete</button>
+                </div>
+              </div>
+              <div style="font-size: 0.85rem; color: var(--muted); margin: 4px 0;">
+                ${o.customer.name} &bull; ${o.customer.phone} ${o.customer.email ? "&bull; " + o.customer.email : ""}
+                ${o.shipping_method ? "<br/><strong>Shipping:</strong> " + o.shipping_method : ""}
+                ${o.customer.address ? "<br/>" + o.customer.address : ""}
+              </div>
+              <div style="font-size: 0.85rem;">
+                ${o.items.map((i) => `${i.name} (${i.sku}) &times; ${i.qty}`).join(", ")}
+              </div>
+            </div>
+          `;
+            }
+          )
+          .join("");
+      } catch (err) {
+        container.innerHTML = `<p class="status-err">${err.message}</p>`;
+      }
+    }
+
+    document.getElementById("refreshOrdersBtn").addEventListener("click", loadOrders);
+
+    document.getElementById("ordersList").addEventListener("change", async (e) => {
+      const sel = e.target.closest("[data-order-status]");
+      if (!sel) return;
+      const orderId = sel.dataset.orderStatus;
+      try {
+        await api(`/api/admin/orders/${encodeURIComponent(orderId)}`, {
+          method: "PUT",
+          body: JSON.stringify({ status: sel.value }),
+        });
+        loadOrders();
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+
+    document.getElementById("ordersList").addEventListener("click", async (e) => {
+      const delBtn = e.target.closest("[data-del-order]");
+      if (!delBtn) return;
+      const orderId = delBtn.dataset.delOrder;
+      if (!(await askConfirm(`Are you sure you want to delete order ${orderId}?`))) return;
+      try {
+        await api(`/api/admin/orders/${encodeURIComponent(orderId)}`, { method: "DELETE" });
+        loadOrders();
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+
+    document.getElementById("downloadOrdersBtn").addEventListener("click", async () => {
+      try {
+        const res = await fetch("/api/admin/orders/export", {
+          headers: { "X-Admin-Token": adminToken },
+        });
+        if (!res.ok) throw new Error("Download failed");
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `xtuti-orders-${new Date().toISOString().slice(0, 10)}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      } catch (err) {
+        alert(err.message || "Could not download orders.");
+      }
+    });
+
+    async function loadCategories() {
+      const res = await fetch("/api/categories");
+      const cats = await res.json();
+      document.getElementById("categorySuggestions").innerHTML = cats
+        .map((c) => `<option value="${c}"></option>`)
+        .join("");
+      const counts = {};
+      allProducts.forEach((p) => {
+        counts[p.category] = (counts[p.category] || 0) + 1;
+      });
+      document.getElementById("adminCategoryRows").innerHTML = cats
+        .map(
+          (c) => `
+          <tr>
+            <td><input type="text" class="inline-num" style="width: 260px;" value="${c}" data-cat-old="${c}" /></td>
+            <td>${counts[c] || 0}</td>
+            <td style="white-space: nowrap;">
+              <button type="button" class="btn btn-outline btn-sm" data-rename-cat="${c}">Rename</button>
+              <button type="button" class="btn-danger btn-sm" data-del-cat="${c}">Delete</button>
+            </td>
+          </tr>
+        `
+        )
+        .join("");
+    }
+
+    document.getElementById("addCategoryForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const statusEl = document.getElementById("catStatus");
+      statusEl.className = "status-msg hidden";
+      const name = document.getElementById("newCategoryInput").value.trim();
+      try {
+        await api("/api/admin/categories", {
+          method: "POST",
+          body: JSON.stringify({ name }),
+        });
+        document.getElementById("newCategoryInput").value = "";
+        statusEl.textContent = `Category "${name}" ban gayi!`;
+        statusEl.className = "status-msg status-ok";
+        loadCategories();
+      } catch (err) {
+        statusEl.textContent = err.message;
+        statusEl.className = "status-msg status-err";
+      }
+    });
+
+    document.getElementById("adminCategoryRows").addEventListener("click", async (e) => {
+      const renBtn = e.target.closest("[data-rename-cat]");
+      if (renBtn) {
+        const oldName = renBtn.dataset.renameCat;
+        const input = renBtn.closest("tr").querySelector("input");
+        const newName = input.value.trim();
+        if (!newName || newName === oldName) return;
+        try {
+          await api("/api/admin/categories", {
+            method: "PUT",
+            body: JSON.stringify({ old_name: oldName, new_name: newName }),
+          });
+          await loadProducts();
+          await loadCategories();
+        } catch (err) {
+          alert(err.message);
+        }
+        return;
+      }
+      const delBtn = e.target.closest("[data-del-cat]");
+      if (delBtn) {
+        const name = delBtn.dataset.delCat;
+        if (!(await askConfirm(`Are you sure you want to delete category "${name}"?`))) return;
+        try {
+          await api(`/api/admin/categories/${encodeURIComponent(name)}`, { method: "DELETE" });
+          loadCategories();
+        } catch (err) {
+          alert(err.message);
+        }
+      }
+    });
+
+    async function loadUpiSettings() {
+      try {
+        const res = await fetch("/api/settings");
+        const s = await res.json();
+        document.getElementById("settingUpiId").value = s.upi_id || "";
+        document.getElementById("settingPayeeName").value = s.upi_payee_name || "";
+        document.getElementById("settingFacebookUrl").value = s.facebook_url || "";
+        document.getElementById("settingInstagramUrl").value = s.instagram_url || "";
+        document.getElementById("settingCodEnabled").checked = Boolean(s.cod_enabled);
+      } catch {}
+    }
+
+    document.getElementById("upiSettingsForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const statusEl = document.getElementById("upiSettingsStatus");
+      statusEl.className = "status-msg hidden";
+      try {
+        const saved = await api("/api/admin/settings", {
+          method: "PUT",
+          body: JSON.stringify({
+            upi_id: document.getElementById("settingUpiId").value,
+            upi_payee_name: document.getElementById("settingPayeeName").value,
+            facebook_url: document.getElementById("settingFacebookUrl").value,
+            instagram_url: document.getElementById("settingInstagramUrl").value,
+            cod_enabled: document.getElementById("settingCodEnabled").checked,
+          }),
+        });
+        statusEl.textContent = `Saved! UPI ID "${saved.upi_id}" and Social links have been updated.`;
+        statusEl.className = "status-msg status-ok";
+      } catch (err) {
+        statusEl.textContent = err.message;
+        statusEl.className = "status-msg status-err";
+      }
+    });
+
+    async function loadAdminUsers() {
+      const users = await api("/api/admin/users");
+      document.getElementById("adminUserRows").innerHTML = users
+        .map(
+          (u) => `
+          <tr>
+            <td><strong>${u.username}</strong></td>
+            <td><input type="password" class="inline-num" style="width: 200px;" placeholder="New password" data-user-pw="${u.username}" /></td>
+            <td style="white-space: nowrap;">
+              <button type="button" class="btn btn-outline btn-sm" data-save-user="${u.username}">Update Password</button>
+              <button type="button" class="btn-danger btn-sm" data-del-user="${u.username}">Delete</button>
+            </td>
+          </tr>
+        `
+        )
+        .join("");
+    }
+
+    document.getElementById("addUserForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const statusEl = document.getElementById("userStatus");
+      statusEl.className = "status-msg hidden";
+      const username = document.getElementById("newAdminUser").value.trim();
+      const password = document.getElementById("newAdminPass").value;
+      try {
+        await api("/api/admin/users", {
+          method: "POST",
+          body: JSON.stringify({ username, password }),
+        });
+        e.target.reset();
+        statusEl.textContent = `Admin user "${username}" ban gaya!`;
+        statusEl.className = "status-msg status-ok";
+        loadAdminUsers();
+      } catch (err) {
+        statusEl.textContent = err.message;
+        statusEl.className = "status-msg status-err";
+      }
+    });
+
+    document.getElementById("adminUserRows").addEventListener("click", async (e) => {
+      const saveBtn = e.target.closest("[data-save-user]");
+      if (saveBtn) {
+        const username = saveBtn.dataset.saveUser;
+        const pwInput = saveBtn.closest("tr").querySelector("[data-user-pw]");
+        const password = pwInput.value;
+        if (password.length < 4) {
+          alert("Kam se kam 4 characters ka password daalein.");
+          return;
+        }
+        try {
+          await api("/api/admin/users", {
+            method: "PUT",
+            body: JSON.stringify({ username, password }),
+          });
+          pwInput.value = "";
+          saveBtn.textContent = "Updated!";
+          setTimeout(() => (saveBtn.textContent = "Update Password"), 1500);
+        } catch (err) {
+          alert(err.message);
+        }
+        return;
+      }
+      const delBtn = e.target.closest("[data-del-user]");
+      if (delBtn) {
+        const username = delBtn.dataset.delUser;
+        if (!(await askConfirm(`Are you sure you want to delete admin user "${username}"?`))) return;
+        try {
+          await api(`/api/admin/users/${encodeURIComponent(username)}`, { method: "DELETE" });
+          loadAdminUsers();
+        } catch (err) {
+          alert(err.message);
+        }
+      }
+    });
+
+    if (adminToken) {
+      showAdmin();
+    } else {
+      showLogin();
+    }
+  </script>
+</body>
+</html>
