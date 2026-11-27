@@ -7,8 +7,11 @@ import json
 import mimetypes
 import os
 import re
+import smtplib
+import threading
 import uuid
 from datetime import datetime, timedelta, timezone
+from email.message import EmailMessage
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote, urlparse
 
@@ -29,10 +32,17 @@ DEFAULT_SETTINGS = {
     "facebook_url": "https://www.facebook.com/xtutipoonam/",
     "instagram_url": "https://www.instagram.com/xtutihome",
     "cod_enabled": False,
+    "store_address": "237 lower, Ground floor, C Block, Kailash Hills, East of Kailash, New Delhi, Delhi 110065",
+    "store_email": "xtutithestore_@hotmail.com",
+    "notify_email": os.environ.get("NOTIFY_EMAIL", "xtutithestore_@hotmail.com"),
+    "about_p1": "Xtuti has been India’s brand leader in the artefacts segment. Ever pioneering and ever leading in bringing out the latest design elements for utility in every home. It is our prime objective to deliver the best quality product and services with upgraded R&D measures.",
+    "about_p2": "Xtuti is undergoing a metamorphosis with growing consumers aspirations generating an overdrive of competition across the market. In such a scenario it’s the vision armed with high end upgraded technology and innovative niche designs which rules the roost. Realising this we have set our objectives clear and pragmatic and that is to keep our consumers at the center of our endeavour. Our quest for better corporate performance and greater customer satisfaction would very soon begin to show even better results.",
 }
 
 ADMIN_USERNAME = os.environ.get("ADMIN_USERNAME", "Xtutistoreadmin")
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "Xtuti@storebypoonam")
+STANDARD_USERNAME = os.environ.get("STANDARD_USERNAME", "Xtutihome")
+STANDARD_PASSWORD = os.environ.get("STANDARD_PASSWORD", "Xtuti@HomePoonam")
 ADMIN_SECRET = os.environ.get("ADMIN_SECRET", f"{ADMIN_USERNAME}:{ADMIN_PASSWORD}:xtuti")
 
 
@@ -47,11 +57,22 @@ def load_admins():
             with open(ADMINS_FILE, "r", encoding="utf-8") as f:
                 saved = json.load(f)
                 if isinstance(saved, list):
-                    admins = [a for a in saved if a.get("username") and a.get("password_hash")]
+                    admins = [
+                        {
+                            "username": a["username"],
+                            "password_hash": a["password_hash"],
+                            "role": a.get("role", "admin"),
+                        }
+                        for a in saved
+                        if a.get("username") and a.get("password_hash")
+                    ]
         except (json.JSONDecodeError, OSError):
             pass
     if not admins:
-        admins = [{"username": ADMIN_USERNAME, "password_hash": hash_password(ADMIN_PASSWORD)}]
+        admins = [
+            {"username": ADMIN_USERNAME, "password_hash": hash_password(ADMIN_PASSWORD), "role": "admin"},
+            {"username": STANDARD_USERNAME, "password_hash": hash_password(STANDARD_PASSWORD), "role": "standard"},
+        ]
     return admins
 
 
@@ -73,9 +94,7 @@ def verify_token(token):
     expected = make_token(username)
     if not hmac.compare_digest(token, expected):
         return None
-    if any(a["username"] == username for a in load_admins()):
-        return username
-    return None
+    return next((a for a in load_admins() if a["username"] == username), None)
 
 
 def load_settings():
@@ -85,7 +104,11 @@ def load_settings():
             with open(SETTINGS_FILE, "r", encoding="utf-8") as f:
                 saved = json.load(f)
                 if isinstance(saved, dict):
-                    settings.update({k: v for k, v in saved.items() if v is not None and v != ""})
+                    for k, v in saved.items():
+                        if k == "notify_email" and v is not None:
+                            settings[k] = str(v).strip()
+                        elif v is not None and v != "":
+                            settings[k] = v
         except (json.JSONDecodeError, OSError):
             pass
     return settings
@@ -159,6 +182,61 @@ def save_order(order_data):
         json.dump(orders, f, indent=2, ensure_ascii=False)
 
 
+def send_order_email_async(order_record):
+    smtp_user = os.environ.get("SMTP_USER", "").strip()
+    smtp_pass = os.environ.get("SMTP_PASS", "").strip()
+    if not smtp_user or not smtp_pass:
+        return
+
+    smtp_host = os.environ.get("SMTP_HOST", "smtp.gmail.com").strip()
+    smtp_port = int(os.environ.get("SMTP_PORT", "587"))
+    settings = load_settings()
+    to_email = str(settings.get("notify_email", "")).strip()
+
+    def _send():
+        try:
+            cust = order_record.get("customer") or {}
+            recipients = []
+            if to_email and "@" in to_email:
+                recipients.append(to_email)
+            if cust.get("email") and "@" in cust["email"] and cust["email"] not in recipients:
+                recipients.append(cust["email"])
+            if not recipients:
+                return
+            items_lines = "\n".join(
+                f"  - {i['name']} ({i['sku']}) x{i['qty']} = Rs. {i['line_total']}"
+                for i in order_record.get("items", [])
+            )
+            body = (
+                f"New Order Received on Xtuti Home!\n\n"
+                f"Order ID: {order_record['order_id']}\n"
+                f"Status: {order_record.get('status', 'Pending')}\n"
+                f"Payment: {order_record.get('payment_method', 'UPI')}\n"
+                f"Shipping: {order_record.get('shipping_method', '')}\n\n"
+                f"Customer Details:\n"
+                f"  Name: {cust.get('name', '')}\n"
+                f"  Phone: {cust.get('phone', '')}\n"
+                f"  Email: {cust.get('email', '')}\n"
+                f"  Address: {cust.get('address', '')}\n\n"
+                f"Items:\n{items_lines}\n\n"
+                f"Total: Rs. {order_record.get('total', 0)}\n"
+            )
+            msg = EmailMessage()
+            msg["Subject"] = f"Xtuti New Order: {order_record['order_id']} (Rs. {order_record.get('total', 0)})"
+            msg["From"] = smtp_user
+            msg["To"] = ", ".join(recipients)
+            msg.set_content(body)
+
+            with smtplib.SMTP(smtp_host, smtp_port, timeout=15) as server:
+                server.starttls()
+                server.login(smtp_user, smtp_pass)
+                server.send_message(msg)
+        except Exception as exc:
+            print(f"Email notification failed: {exc}", flush=True)
+
+    threading.Thread(target=_send, daemon=True).start()
+
+
 def slugify(text):
     text = text.lower().replace("&", " ")
     return re.sub(r"[^a-z0-9]+", "-", text).strip("-")
@@ -204,15 +282,22 @@ class StoreHandler(BaseHTTPRequestHandler):
         raw = self.rfile.read(length)
         return json.loads(raw.decode("utf-8"))
 
-    def _is_admin(self):
+    def _require_role(self, *roles):
         token = self.headers.get("X-Admin-Token", "")
-        return verify_token(token) is not None
-
-    def _require_admin(self):
-        if not self._is_admin():
+        user = verify_token(token)
+        if not user:
             self._send_json(401, {"error": "Unauthorized. Please login again."})
             return False
+        if user.get("role", "admin") not in roles:
+            self._send_json(403, {"error": "Permission denied for standard user."})
+            return False
         return True
+
+    def _require_admin(self):
+        return self._require_role("admin")
+
+    def _require_staff(self):
+        return self._require_role("admin", "standard")
 
     def _serve_file(self, file_path):
         if not os.path.isfile(file_path):
@@ -254,17 +339,20 @@ class StoreHandler(BaseHTTPRequestHandler):
             return self._send_json(200, load_categories())
 
         if path == "/api/admin/orders":
-            if not self._require_admin():
+            if not self._require_staff():
                 return
             return self._send_json(200, list(reversed(load_orders())))
 
         if path == "/api/admin/users":
             if not self._require_admin():
                 return
-            return self._send_json(200, [{"username": a["username"]} for a in load_admins()])
+            return self._send_json(
+                200,
+                [{"username": a["username"], "role": a.get("role", "admin")} for a in load_admins()],
+            )
 
         if path == "/api/admin/orders/export":
-            if not self._require_admin():
+            if not self._require_staff():
                 return
             buf = io.StringIO()
             buf.write("\ufeff")
@@ -356,7 +444,15 @@ class StoreHandler(BaseHTTPRequestHandler):
                 None,
             )
             if matched:
-                return self._send_json(200, {"ok": True, "token": make_token(matched["username"]), "username": matched["username"]})
+                return self._send_json(
+                    200,
+                    {
+                        "ok": True,
+                        "token": make_token(matched["username"]),
+                        "username": matched["username"],
+                        "role": matched.get("role", "admin"),
+                    },
+                )
             return self._send_json(401, {"error": "Wrong username or password"})
 
         if path == "/api/admin/users":
@@ -368,17 +464,23 @@ class StoreHandler(BaseHTTPRequestHandler):
                 return self._send_json(400, {"error": "Invalid JSON"})
             user = str(data.get("username", "")).strip()
             pw = str(data.get("password", ""))
+            role = str(data.get("role", "admin")).strip().lower()
+            if role not in ("admin", "standard"):
+                role = "admin"
             if not user or len(pw) < 4:
-                return self._send_json(400, {"error": "Username aur kam se kam 4-character password zaroori hai."})
+                return self._send_json(400, {"error": "Username and at least a 4-character password are required."})
             admins = load_admins()
             if any(a["username"].lower() == user.lower() for a in admins):
                 return self._send_json(409, {"error": f"User '{user}' already exists."})
-            admins.append({"username": user, "password_hash": hash_password(pw)})
+            admins.append({"username": user, "password_hash": hash_password(pw), "role": role})
             save_admins(admins)
-            return self._send_json(201, {"users": [{"username": a["username"]} for a in admins]})
+            return self._send_json(
+                201,
+                {"users": [{"username": a["username"], "role": a.get("role", "admin")} for a in admins]},
+            )
 
         if path == "/api/admin/products":
-            if not self._require_admin():
+            if not self._require_staff():
                 return
             return self._handle_add_product()
 
@@ -393,7 +495,7 @@ class StoreHandler(BaseHTTPRequestHandler):
             return self._handle_bulk_images()
 
         if path == "/api/admin/categories":
-            if not self._require_admin():
+            if not self._require_staff():
                 return
             try:
                 data = self._read_json()
@@ -423,7 +525,7 @@ class StoreHandler(BaseHTTPRequestHandler):
             user = str(data.get("username", "")).strip()
             pw = str(data.get("password", ""))
             if not user or len(pw) < 4:
-                return self._send_json(400, {"error": "Username aur kam se kam 4-character password zaroori hai."})
+                return self._send_json(400, {"error": "Username and at least a 4-character password are required."})
             admins = load_admins()
             target = next((a for a in admins if a["username"] == user), None)
             if not target:
@@ -451,12 +553,17 @@ class StoreHandler(BaseHTTPRequestHandler):
                 "facebook_url": fb_url,
                 "instagram_url": ig_url,
                 "cod_enabled": bool(data.get("cod_enabled", False)),
+                "store_address": str(data.get("store_address", "")).strip() or DEFAULT_SETTINGS["store_address"],
+                "store_email": str(data.get("store_email", "")).strip() or DEFAULT_SETTINGS["store_email"],
+                "notify_email": str(data.get("notify_email", "")).strip(),
+                "about_p1": str(data.get("about_p1", "")).strip() or DEFAULT_SETTINGS["about_p1"],
+                "about_p2": str(data.get("about_p2", "")).strip() or DEFAULT_SETTINGS["about_p2"],
             }
             save_settings(updated)
             return self._send_json(200, updated)
 
         if parsed.path == "/api/admin/categories":
-            if not self._require_admin():
+            if not self._require_staff():
                 return
             try:
                 data = self._read_json()
@@ -479,7 +586,7 @@ class StoreHandler(BaseHTTPRequestHandler):
             return self._send_json(200, {"categories": cats})
 
         if parsed.path.startswith("/api/admin/orders/"):
-            if not self._require_admin():
+            if not self._require_staff():
                 return
             order_id = unquote(parsed.path[len("/api/admin/orders/"):]).strip()
             try:
@@ -500,7 +607,7 @@ class StoreHandler(BaseHTTPRequestHandler):
             return self._send_json(200, target)
 
         if parsed.path.startswith("/api/admin/orders/"):
-            if not self._require_admin():
+            if not self._require_staff():
                 return
             order_id = unquote(parsed.path[len("/api/admin/orders/"):]).strip()
             orders = load_orders()
@@ -515,8 +622,10 @@ class StoreHandler(BaseHTTPRequestHandler):
         if not parsed.path.startswith("/api/admin/products/"):
             self.send_error(404, "Not found")
             return
-        if not self._require_admin():
+        if not self._require_staff():
             return
+        caller = verify_token(self.headers.get("X-Admin-Token", ""))
+        is_standard = caller and caller.get("role") == "standard"
 
         sku = unquote(parsed.path[len("/api/admin/products/"):]).strip()
         try:
@@ -529,18 +638,27 @@ class StoreHandler(BaseHTTPRequestHandler):
         if not target:
             return self._send_json(404, {"error": f"Product {sku} not found"})
 
-        for field in ("name", "category", "short_description", "description"):
-            if field in data and str(data[field]).strip():
-                target[field] = str(data[field]).strip()
-        if "price" in data:
-            target["price"] = max(0, int(float(data["price"])))
-        if "stock" in data:
-            target["stock"] = max(0, int(data["stock"]))
-            target["in_stock"] = target["stock"] > 0
-        if "featured" in data:
-            target["featured"] = bool(data["featured"])
-        if data.get("image_data"):
-            target["image"] = save_base64_image(data["image_data"], data.get("image_name", target["sku"]))
+        if is_standard:
+            if "price" in data:
+                target["price"] = max(0, int(float(data["price"])))
+            if "stock" in data:
+                target["stock"] = max(0, int(data["stock"]))
+                target["in_stock"] = target["stock"] > 0
+            if "featured" in data:
+                target["featured"] = bool(data["featured"])
+        else:
+            for field in ("name", "category", "short_description", "description"):
+                if field in data and str(data[field]).strip():
+                    target[field] = str(data[field]).strip()
+            if "price" in data:
+                target["price"] = max(0, int(float(data["price"])))
+            if "stock" in data:
+                target["stock"] = max(0, int(data["stock"]))
+                target["in_stock"] = target["stock"] > 0
+            if "featured" in data:
+                target["featured"] = bool(data["featured"])
+            if data.get("image_data"):
+                target["image"] = save_base64_image(data["image_data"], data.get("image_name", target["sku"]))
 
         save_products(products)
         return self._send_json(200, target)
@@ -553,7 +671,7 @@ class StoreHandler(BaseHTTPRequestHandler):
             user = unquote(parsed.path[len("/api/admin/users/"):]).strip()
             admins = load_admins()
             if len(admins) <= 1:
-                return self._send_json(400, {"error": "Last admin user delete nahi kar sakte."})
+                return self._send_json(400, {"error": "Cannot delete the last admin user."})
             remaining = [a for a in admins if a["username"] != user]
             if len(remaining) == len(admins):
                 return self._send_json(404, {"error": f"User '{user}' not found."})
@@ -561,7 +679,7 @@ class StoreHandler(BaseHTTPRequestHandler):
             return self._send_json(200, {"users": [{"username": a["username"]} for a in remaining]})
 
         if parsed.path.startswith("/api/admin/categories/"):
-            if not self._require_admin():
+            if not self._require_staff():
                 return
             name = unquote(parsed.path[len("/api/admin/categories/"):]).strip()
             cats = load_categories()
@@ -572,7 +690,7 @@ class StoreHandler(BaseHTTPRequestHandler):
             return self._send_json(200, {"categories": remaining})
 
         if parsed.path.startswith("/api/admin/orders/"):
-            if not self._require_admin():
+            if not self._require_staff():
                 return
             order_id = unquote(parsed.path[len("/api/admin/orders/"):]).strip()
             orders = load_orders()
@@ -587,7 +705,7 @@ class StoreHandler(BaseHTTPRequestHandler):
         if not parsed.path.startswith("/api/admin/products/"):
             self.send_error(404, "Not found")
             return
-        if not self._require_admin():
+        if not self._require_staff():
             return
 
         sku = unquote(parsed.path[len("/api/admin/products/"):]).strip()
@@ -844,6 +962,7 @@ class StoreHandler(BaseHTTPRequestHandler):
             "total": total,
         }
         save_order(order_record)
+        send_order_email_async(order_record)
         return self._send_json(
             201,
             {

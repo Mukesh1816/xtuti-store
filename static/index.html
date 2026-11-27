@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Xtuti | Handcrafted Idols, Pooja Decor &amp; Luxury Gifting</title>
-  <link rel="icon" type="image/png" href="/static/images/logo/xtuti-logo-square.png?v=4" />
+  <link rel="icon" type="image/png" href="/static/images/logo/xtuti-logo-square.png?v=5" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -18,8 +18,8 @@
         <a href="tel:+919810069119" class="contact-pill">
           <span aria-hidden="true">&#128222;</span> Mobile: <strong>9810069119</strong>
         </a>
-        <a href="mailto:xtutithestore_@hotmail.com" class="contact-pill">
-          <span aria-hidden="true">&#9993;</span> Email: <strong>xtutithestore_@hotmail.com</strong>
+        <a href="mailto:xtutithestore_@hotmail.com" data-store-email class="contact-pill">
+          <span aria-hidden="true">&#9993;</span> Email: <strong data-store-email-text>xtutithestore_@hotmail.com</strong>
         </a>
       </div>
       <div class="top-contact">
@@ -33,7 +33,7 @@
   <header class="site-header">
     <div class="container header-inner">
       <a href="/" class="brand" aria-label="Xtuti Home">
-        <img src="/static/images/logo/xtuti-logo-header.png?v=4" alt="Xtuti" class="brand-logo" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';" />
+        <img src="/static/images/logo/xtuti-logo-header.png?v=5" alt="Xtuti" class="brand-logo" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';" />
         <span class="brand-text" style="display: none;">XTUTI</span>
       </a>
 
@@ -60,7 +60,7 @@
     <div class="container hero-inner">
       <div>
         <p class="hero-kicker">Festive &amp; Artisanal Collection</p>
-        <h1>Handcrafted Pooja Decor, Torans, Luxury Serveware, Platters &amp; Bathroom Sets</h1>
+        <h1>Handcrafted Luxury Gifting, Home Decor &amp; Puja Decor</h1>
         <p class="hero-sub">
           Curated gift &amp; home decor pieces ready to ship. Order online or call us at
           <a href="tel:+919810069119">9810069119</a>.
@@ -101,10 +101,10 @@
     <div class="container about-inner">
       <p class="hero-kicker">About Us</p>
       <h2>Our Story &amp; Vision</h2>
-      <p class="about-text">
+      <p id="aboutP1" class="about-text">
         Xtuti has been India&rsquo;s brand leader in the artefacts segment. Ever pioneering and ever leading in bringing out the latest design elements for utility in every home. It is our prime objective to deliver the best quality product and services with upgraded R&amp;D measures.
       </p>
-      <p class="about-text">
+      <p id="aboutP2" class="about-text">
         Xtuti is undergoing a metamorphosis with growing consumers aspirations generating an overdrive of competition across the market. In such a scenario it&rsquo;s the vision armed with high end upgraded technology and innovative niche designs which rules the roost. Realising this we have set our objectives clear and pragmatic and that is to keep our consumers at the center of our endeavour. Our quest for better corporate performance and greater customer satisfaction would very soon begin to show even better results.
       </p>
     </div>
@@ -114,15 +114,15 @@
   <footer class="site-footer">
     <div class="container footer-inner">
       <div>
-        <strong>Xtuti Store</strong> &mdash; Handcrafted Idols, Pooja Decor &amp; Home Accents
-        <div style="margin-top: 4px; font-size: 0.84rem;">
+        <strong>Xtuti Home</strong> &mdash; Handcrafted Luxury Gifting, Home Decor &amp; Puja Decor
+        <div id="footerAddress" style="margin-top: 4px; font-size: 0.84rem;">
           Address: 237 lower, Ground floor, C Block, Kailash Hills, East of Kailash, New Delhi, Delhi 110065
         </div>
       </div>
       <div class="footer-contact">
         <span>Mobile: <a href="tel:+919810069119">9810069119</a></span>
         <span>&bull;</span>
-        <span>Email: <a href="mailto:xtutithestore_@hotmail.com">xtutithestore_@hotmail.com</a></span>
+        <span>Email: <a href="mailto:xtutithestore_@hotmail.com" data-store-email><span data-store-email-text>xtutithestore_@hotmail.com</span></a></span>
         <span>&bull;</span>
         <a href="https://www.facebook.com/xtutipoonam/" data-social="facebook" target="_blank" rel="noopener">Facebook</a>
         <span>&bull;</span>
@@ -232,16 +232,19 @@
           </a>
         </div>
         <p class="success-note">
-          Thank you for shopping with Xtuti. For quick updates, call <a href="tel:+919810069119"><strong>9810069119</strong></a> or email <a href="mailto:xtutithestore_@hotmail.com"><strong>xtutithestore_@hotmail.com</strong></a>.
+          Thank you for shopping with Xtuti. For quick updates, call <a href="tel:+919810069119"><strong>9810069119</strong></a> or email <a href="mailto:xtutithestore_@hotmail.com" data-store-email><strong data-store-email-text>xtutithestore_@hotmail.com</strong></a>.
         </p>
         <a id="custWaReceiptBtn" href="#" target="_blank" rel="noopener" class="btn btn-whatsapp btn-full" style="margin-bottom: 8px;">
           Get Order Receipt on My WhatsApp
+        </a>
+        <a id="custEmailBtn" href="#" class="btn btn-outline btn-full" style="margin-bottom: 8px;">
+          Send Order Details via Email
         </a>
         <button type="button" id="continueShoppingBtn" class="btn btn-outline btn-full">Continue Shopping</button>
       </div>
     </aside>
   </div>
 
-  <script src="/static/app.js?v=7"></script>
+  <script src="/static/app.js?v=13"></script>
 </body>
 </html>

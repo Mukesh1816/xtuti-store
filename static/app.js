@@ -43,6 +43,7 @@ const els = {
   upiDeepLink: document.getElementById("upiDeepLink"),
   upiWaProofBtn: document.getElementById("upiWaProofBtn"),
   custWaReceiptBtn: document.getElementById("custWaReceiptBtn"),
+  custEmailBtn: document.getElementById("custEmailBtn"),
   continueShoppingBtn: document.getElementById("continueShoppingBtn"),
   productModal: document.getElementById("productModal"),
   modalImg: document.getElementById("modalImg"),
@@ -409,7 +410,7 @@ els.cartItems.addEventListener("click", (e) => {
 
   const isPickupOrder = selectedShipping.toLowerCase().includes("pickup from store");
   const finalAddress = isPickupOrder
-    ? "Store Pickup - Kailash Hills, New Delhi 110065"
+    ? `Store Pickup - ${state.settings.store_address || "Kailash Hills, New Delhi 110065"}`
     : `${custAddressEl.value.trim()} - ${custPincodeEl.value.trim()}`;
 
   try {
@@ -458,6 +459,17 @@ els.cartItems.addEventListener("click", (e) => {
       els.custWaReceiptBtn.classList.remove("hidden");
     } else {
       els.custWaReceiptBtn.classList.add("hidden");
+    }
+    const notifyEmail = (state.settings.notify_email || "").trim();
+    if (els.custEmailBtn) {
+      if (notifyEmail) {
+        els.custEmailBtn.href = `mailto:${encodeURIComponent(notifyEmail)}?subject=${encodeURIComponent(
+          `Xtuti Order ${data.order_id}`
+        )}&body=${receiptText}`;
+        els.custEmailBtn.classList.remove("hidden");
+      } else {
+        els.custEmailBtn.classList.add("hidden");
+      }
     }
 
     if (selectedPayment === "UPI") {
@@ -530,6 +542,27 @@ async function init() {
       document.querySelectorAll('[data-social="instagram"]').forEach((el) => {
         el.href = state.settings.instagram_url;
       });
+    }
+    if (state.settings.store_address) {
+      const footerAddr = document.getElementById("footerAddress");
+      if (footerAddr) footerAddr.textContent = `Address: ${state.settings.store_address}`;
+      if (pickupStoreNote) pickupStoreNote.textContent = `Store Pickup Address: ${state.settings.store_address}`;
+    }
+    if (state.settings.store_email) {
+      document.querySelectorAll("[data-store-email]").forEach((el) => {
+        el.href = `mailto:${state.settings.store_email}`;
+      });
+      document.querySelectorAll("[data-store-email-text]").forEach((el) => {
+        el.textContent = state.settings.store_email;
+      });
+    }
+    if (state.settings.about_p1) {
+      const p1 = document.getElementById("aboutP1");
+      if (p1) p1.textContent = state.settings.about_p1;
+    }
+    if (state.settings.about_p2) {
+      const p2 = document.getElementById("aboutP2");
+      if (p2) p2.textContent = state.settings.about_p2;
     }
     const codLabel = document.getElementById("codOptionLabel");
     if (codLabel) {

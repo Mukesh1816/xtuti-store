@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Xtuti Admin Panel | Manage Products &amp; Orders</title>
-  <link rel="icon" type="image/png" href="/static/images/logo/xtuti-logo-square.png?v=4" />
+  <link rel="icon" type="image/png" href="/static/images/logo/xtuti-logo-square.png?v=5" />
   <link rel="stylesheet" href="/static/styles.css" />
   <style>
     .admin-wrap { max-width: 1180px; margin: 28px auto 60px; padding: 0 18px; }
@@ -47,10 +47,7 @@
 
   <!-- Login View -->
   <section id="loginView" class="login-card">
-    <h1>Xtuti Admin Login</h1>
-    <p style="color: var(--muted); font-size: 0.9rem; margin-top: 0;">
-      Products add, edit, remove aur orders dekhne ke liye login karein.
-    </p>
+    <h1 style="margin-bottom: 16px;">Xtuti Admin Login</h1>
     <form id="loginForm" class="checkout-form">
       <input type="text" id="adminUsername" placeholder="Admin Username" required autocomplete="username" />
       <input type="password" id="adminPassword" placeholder="Admin Password" required autocomplete="current-password" />
@@ -63,11 +60,12 @@
   <main id="adminView" class="admin-wrap hidden">
     <div class="admin-top">
       <div style="display: flex; align-items: center; gap: 14px;">
-        <img src="/static/images/logo/xtuti-logo-header.png?v=4" alt="Xtuti" style="height: 78px; width: 78px; object-fit: contain; border-radius: 6px; background: #fff;" />
+        <img src="/static/images/logo/xtuti-logo-header.png?v=5" alt="Xtuti" style="height: 78px; width: 78px; object-fit: contain; border-radius: 6px; background: #fff;" />
         <div>
-          <h1 style="margin: 0; font-family: 'Cormorant Garamond', Georgia, serif;">Xtuti Store Admin</h1>
+          <h1 style="margin: 0; font-family: 'Cormorant Garamond', Georgia, serif;">Xtuti Home Admin</h1>
           <p style="margin: 2px 0 0; color: var(--muted); font-size: 0.9rem;">
             Total Products: <strong id="adminTotalCount">0</strong>
+            <span id="roleBadge" style="margin-left: 10px;"></span>
           </p>
         </div>
       </div>
@@ -83,7 +81,7 @@
       <button type="button" class="cat-tab" data-tab="catTab">Categories</button>
       <button type="button" class="cat-tab" data-tab="bulkTab">Bulk CSV Upload</button>
       <button type="button" class="cat-tab" data-tab="ordersTab">Customer Orders</button>
-      <button type="button" class="cat-tab" data-tab="upiTab">UPI &amp; Social Settings</button>
+      <button type="button" class="cat-tab" data-tab="upiTab">Store, UPI &amp; Social</button>
       <button type="button" class="cat-tab" data-tab="usersTab">Admin Users</button>
     </div>
 
@@ -171,7 +169,7 @@
     <section id="catTab" class="card-panel hidden">
       <h2 style="margin-top: 0;">Manage Categories</h2>
       <p style="color: var(--muted); font-size: 0.9rem;">
-        Nayi category banayein, rename karein, ya delete karein. Yahan banayi gayi categories storefront ke filter pills aur Add Product dropdown mein automatically dikhengi.
+        Create, rename, or delete categories. Categories created here appear automatically in the storefront filter pills and the Add Product dropdown.
       </p>
       <form id="addCategoryForm" style="display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px;">
         <input type="text" id="newCategoryInput" class="search-input" style="max-width: 320px;" placeholder="New Category Name (e.g. Platters)" required />
@@ -195,9 +193,9 @@
     <!-- Tab 3: Bulk CSV & Images Upload -->
     <section id="bulkTab" class="card-panel hidden">
       <div style="border: 2px dashed var(--accent); border-radius: 10px; padding: 18px; background: var(--bg); margin-bottom: 20px;">
-        <h2 style="margin-top: 0;">Step 1: Bulk Upload Product Photos (Multiple ek saath)</h2>
+        <h2 style="margin-top: 0;">Step 1: Bulk Upload Product Photos (Multiple at once)</h2>
         <p style="color: var(--muted); font-size: 0.9rem;">
-          Ek saath multiple photos select karke upload karein. Agar photo ka naam <strong>SKU</strong> (jaise <code>XT-042.jpg</code>) ya <strong>Product Name</strong> (jaise <code>brass-diya-set.jpg</code>) se match karega, to photo product se <strong>automatically link</strong> ho jayegi.
+          Select and upload multiple photos at once. If a photo filename matches a <strong>SKU</strong> (e.g. <code>XT-042.jpg</code>) or <strong>Product Name</strong> (e.g. <code>brass-diya-set.jpg</code>), it will be <strong>automatically linked</strong> to that product.
         </p>
         <div class="form-field" style="max-width: 420px; margin-bottom: 12px;">
           <label for="bulkImagesInput">Select Multiple Photos (Ctrl + A / Multi-select)</label>
@@ -210,7 +208,7 @@
       <div style="border: 2px dashed var(--primary); border-radius: 10px; padding: 18px; background: var(--bg);">
         <h2 style="margin-top: 0;">Step 2: Bulk Add / Update Products via CSV</h2>
         <p style="color: var(--muted); font-size: 0.9rem;">
-          Apna Excel sheet <code>.csv</code> format mein save karke yahan upload karein (same columns: <code>SKU, Name, Regular price, Stock, Categories, Short description, Description, Is featured?</code>). Matching SKU update ho jayega aur naye SKU add ho jayenge.
+          Save your Excel sheet as a <code>.csv</code> file and upload it here (columns: <code>SKU, Name, Regular price, Stock, Categories, Short description, Description, Is featured?</code>). Matching SKUs will be updated and new SKUs will be added.
         </p>
         <div class="form-field" style="max-width: 360px; margin-bottom: 12px;">
           <label for="csvFileInput">Choose CSV File</label>
@@ -237,13 +235,13 @@
       <div id="ordersList"></div>
     </section>
 
-    <!-- Tab 5: UPI & Social Settings -->
+    <!-- Tab 5: Store, UPI & Social Settings -->
     <section id="upiTab" class="card-panel hidden">
-      <h2 style="margin-top: 0;">UPI &amp; Social Media Settings</h2>
+      <h2 style="margin-top: 0;">Store, UPI &amp; Social Media Settings</h2>
       <p style="color: var(--muted); font-size: 0.9rem;">
-        Yahan apna <strong>UPI ID</strong> aur <strong>Facebook / Instagram links</strong> set karein. Save karte hi storefront par automatically update ho jayega.
+        Set your <strong>UPI ID</strong>, <strong>Facebook / Instagram links</strong>, <strong>Store Address</strong>, <strong>About Us</strong>, and <strong>COD option</strong> here. Changes take effect on the storefront immediately after saving.
       </p>
-      <form id="upiSettingsForm" class="form-grid" style="max-width: 660px;">
+      <form id="upiSettingsForm" class="form-grid" style="max-width: 720px;">
         <div class="form-field">
           <label for="settingUpiId">UPI ID *</label>
           <input type="text" id="settingUpiId" placeholder="e.g. 9810069119@ybl" required />
@@ -260,6 +258,26 @@
           <label for="settingInstagramUrl">Instagram Profile Link</label>
           <input type="url" id="settingInstagramUrl" placeholder="https://www.instagram.com/xtutihome" />
         </div>
+        <div class="form-field">
+          <label for="settingStoreEmail">Store Contact Email (Website Top &amp; Footer)</label>
+          <input type="email" id="settingStoreEmail" placeholder="xtutithestore_@hotmail.com" />
+        </div>
+        <div class="form-field">
+          <label for="settingNotifyEmail">Order Notification Email (Where Orders Go)</label>
+          <input type="email" id="settingNotifyEmail" placeholder="xtutithestore_@hotmail.com" />
+        </div>
+        <div class="form-field full-span">
+          <label for="settingStoreAddress">Store Address</label>
+          <input type="text" id="settingStoreAddress" placeholder="237 lower, Ground floor, C Block, Kailash Hills..." />
+        </div>
+        <div class="form-field full-span">
+          <label for="settingAboutP1">About Us (Paragraph 1)</label>
+          <textarea id="settingAboutP1" rows="3"></textarea>
+        </div>
+        <div class="form-field full-span">
+          <label for="settingAboutP2">About Us (Paragraph 2)</label>
+          <textarea id="settingAboutP2" rows="4"></textarea>
+        </div>
         <div class="form-field full-span" style="flex-direction: row; align-items: center; gap: 8px;">
           <input type="checkbox" id="settingCodEnabled" style="width: auto;" />
           <label for="settingCodEnabled" style="margin: 0; color: var(--text);">Enable Cash on Delivery (COD) on Storefront</label>
@@ -275,19 +293,26 @@
     <section id="usersTab" class="card-panel hidden">
       <h2 style="margin-top: 0;">Manage Admin Users &amp; Passwords</h2>
       <p style="color: var(--muted); font-size: 0.9rem;">
-        Yahan aap apni marzi ke naye admin users aur passwords bana sakte hain, ya kisi bhi user ka password change kar sakte hain.
+        Create new admin or standard users and manage passwords here.
       </p>
-      <form id="addUserForm" class="form-grid" style="max-width: 620px; margin-bottom: 18px;">
+      <form id="addUserForm" class="form-grid" style="max-width: 720px; margin-bottom: 18px;">
         <div class="form-field">
           <label for="newAdminUser">New Username *</label>
-          <input type="text" id="newAdminUser" placeholder="e.g. poonam" required />
+          <input type="text" id="newAdminUser" placeholder="e.g. staff1" required />
         </div>
         <div class="form-field">
           <label for="newAdminPass">Password (min 4 chars) *</label>
           <input type="password" id="newAdminPass" minlength="4" placeholder="Enter password" required />
         </div>
+        <div class="form-field">
+          <label for="newAdminRole">User Role *</label>
+          <select id="newAdminRole">
+            <option value="standard">Standard User (Single Upload, Create Category, Orders &amp; Status)</option>
+            <option value="admin">Admin (Full Access)</option>
+          </select>
+        </div>
         <div class="full-span">
-          <button type="submit" class="btn btn-primary">+ Create Admin User</button>
+          <button type="submit" class="btn btn-primary">+ Create User</button>
           <p id="userStatus" class="status-msg hidden"></p>
         </div>
       </form>
@@ -296,6 +321,7 @@
           <thead>
             <tr>
               <th>Username</th>
+              <th>Role</th>
               <th>New Password</th>
               <th>Actions</th>
             </tr>
@@ -321,6 +347,8 @@
 
   <script>
     let adminToken = sessionStorage.getItem("xtuti_admin_token") || "";
+    let userRole = sessionStorage.getItem("xtuti_admin_role") || "admin";
+    let userName = sessionStorage.getItem("xtuti_admin_user") || "";
     let allProducts = [];
 
     function askConfirm(message) {
@@ -373,9 +401,34 @@
       adminView.classList.add("hidden");
     }
 
+    function applyRoleUI() {
+      const isStandard = userRole === "standard";
+      const badge = document.getElementById("roleBadge");
+      if (badge) {
+        const displayUser = userName === "Xtutistoreadmin" ? "Xtutihome" : userName;
+        badge.textContent = displayUser ? `(${displayUser} — ${isStandard ? "Standard User" : "Admin"})` : "";
+      }
+
+      const adminOnlyTabs = ["bulkTab", "upiTab", "usersTab"];
+      document.querySelectorAll("[data-tab]").forEach((btn) => {
+        const hide = isStandard && adminOnlyTabs.includes(btn.dataset.tab);
+        btn.classList.toggle("hidden", hide);
+      });
+
+      const prodTabBtn = document.querySelector('[data-tab="productsTab"]');
+      if (prodTabBtn) {
+        prodTabBtn.textContent = "All Products (Edit / Remove)";
+      }
+
+      const defaultTab = isStandard ? "addTab" : "productsTab";
+      const activeBtn = document.querySelector(`[data-tab="${defaultTab}"]`);
+      if (activeBtn) activeBtn.click();
+    }
+
     function showAdmin() {
       loginView.classList.add("hidden");
       adminView.classList.remove("hidden");
+      applyRoleUI();
       loadProducts();
     }
 
@@ -397,17 +450,25 @@
           return;
         }
         adminToken = data.token;
+        userRole = data.role || "admin";
+        userName = data.username || username;
         sessionStorage.setItem("xtuti_admin_token", data.token);
+        sessionStorage.setItem("xtuti_admin_role", userRole);
+        sessionStorage.setItem("xtuti_admin_user", userName);
         showAdmin();
       } catch {
-        loginError.textContent = "Server se connect nahi ho paaya.";
+        loginError.textContent = "Could not connect to server.";
         loginError.classList.remove("hidden");
       }
     });
 
     document.getElementById("logoutBtn").addEventListener("click", () => {
       adminToken = "";
+      userRole = "admin";
+      userName = "";
       sessionStorage.removeItem("xtuti_admin_token");
+      sessionStorage.removeItem("xtuti_admin_role");
+      sessionStorage.removeItem("xtuti_admin_user");
       showLogin();
     });
 
@@ -464,7 +525,7 @@
       const submitBtn = document.querySelector('#addProductForm button[type="submit"]');
       const exists = val && allProducts.some((p) => p.sku.toLowerCase() === val);
       if (exists) {
-        statusEl.textContent = `SKU "${e.target.value.trim()}" pehle se maujood hai — har product ka SKU alag hona chahiye!`;
+        statusEl.textContent = `SKU "${e.target.value.trim()}" already exists — each product must have a unique SKU!`;
         statusEl.className = "status-msg status-err";
         submitBtn.disabled = true;
       } else {
@@ -478,6 +539,7 @@
       const filtered = allProducts.filter(
         (p) => !q || p.sku.toLowerCase().includes(q) || p.name.toLowerCase().includes(q) || p.category.toLowerCase().includes(q)
       );
+      const isStandard = userRole === "standard";
       const tbody = document.getElementById("adminProductRows");
       tbody.innerHTML = filtered
         .map(
@@ -551,6 +613,36 @@
       });
     }
 
+    async function compressImage(file, targetSize = 900, quality = 0.90) {
+      const dataUrl = await readFileAsDataURL(file);
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          const scale = Math.min(targetSize / img.width, targetSize / img.height, 1);
+          const drawW = Math.round(img.width * scale);
+          const drawH = Math.round(img.height * scale);
+          const canvas = document.createElement("canvas");
+          canvas.width = targetSize;
+          canvas.height = targetSize;
+          const ctx = canvas.getContext("2d");
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = "high";
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, targetSize, targetSize);
+          ctx.drawImage(
+            img,
+            Math.round((targetSize - drawW) / 2),
+            Math.round((targetSize - drawH) / 2),
+            drawW,
+            drawH
+          );
+          resolve(canvas.toDataURL("image/jpeg", quality));
+        };
+        img.onerror = () => resolve(dataUrl);
+        img.src = dataUrl;
+      });
+    }
+
     document.getElementById("addProductForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const statusEl = document.getElementById("addStatus");
@@ -560,8 +652,8 @@
       let image_data = "";
       let image_name = "";
       if (fileInput.files && fileInput.files[0]) {
-        image_data = await readFileAsDataURL(fileInput.files[0]);
-        image_name = fileInput.files[0].name;
+        image_data = await compressImage(fileInput.files[0]);
+        image_name = fileInput.files[0].name.replace(/\.[^.]+$/, "") + ".jpg";
       }
 
       try {
@@ -580,7 +672,7 @@
             image_name,
           }),
         });
-        statusEl.textContent = `Product ${created.sku} ("${created.name}") add ho gaya!`;
+        statusEl.textContent = `Product ${created.sku} ("${created.name}") has been added!`;
         statusEl.className = "status-msg status-ok";
         e.target.reset();
         await loadProducts();
@@ -596,7 +688,7 @@
       const statusEl = document.getElementById("bulkImagesStatus");
       const files = Array.from(document.getElementById("bulkImagesInput").files || []);
       if (!files.length) {
-        statusEl.textContent = "Pehle kam se kam 1 photo select karein.";
+        statusEl.textContent = "Please select at least 1 photo first.";
         statusEl.className = "status-msg status-err";
         return;
       }
@@ -604,7 +696,10 @@
       statusEl.className = "status-msg";
       try {
         const images = await Promise.all(
-          files.map(async (f) => ({ name: f.name, data: await readFileAsDataURL(f) }))
+          files.map(async (f) => ({
+            name: f.name.replace(/\.[^.]+$/, "") + ".jpg",
+            data: await compressImage(f),
+          }))
         );
         const res = await api("/api/admin/bulk-images", {
           method: "POST",
@@ -782,7 +877,7 @@
           body: JSON.stringify({ name }),
         });
         document.getElementById("newCategoryInput").value = "";
-        statusEl.textContent = `Category "${name}" ban gayi!`;
+        statusEl.textContent = `Category "${name}" has been created!`;
         statusEl.className = "status-msg status-ok";
         loadCategories();
       } catch (err) {
@@ -831,6 +926,11 @@
         document.getElementById("settingPayeeName").value = s.upi_payee_name || "";
         document.getElementById("settingFacebookUrl").value = s.facebook_url || "";
         document.getElementById("settingInstagramUrl").value = s.instagram_url || "";
+        document.getElementById("settingStoreAddress").value = s.store_address || "";
+        document.getElementById("settingStoreEmail").value = s.store_email || "";
+        document.getElementById("settingNotifyEmail").value = s.notify_email || "";
+        document.getElementById("settingAboutP1").value = s.about_p1 || "";
+        document.getElementById("settingAboutP2").value = s.about_p2 || "";
         document.getElementById("settingCodEnabled").checked = Boolean(s.cod_enabled);
       } catch {}
     }
@@ -847,10 +947,15 @@
             upi_payee_name: document.getElementById("settingPayeeName").value,
             facebook_url: document.getElementById("settingFacebookUrl").value,
             instagram_url: document.getElementById("settingInstagramUrl").value,
+            store_address: document.getElementById("settingStoreAddress").value,
+            store_email: document.getElementById("settingStoreEmail").value,
+            notify_email: document.getElementById("settingNotifyEmail").value,
+            about_p1: document.getElementById("settingAboutP1").value,
+            about_p2: document.getElementById("settingAboutP2").value,
             cod_enabled: document.getElementById("settingCodEnabled").checked,
           }),
         });
-        statusEl.textContent = `Saved! UPI ID "${saved.upi_id}" and Social links have been updated.`;
+        statusEl.textContent = `Saved! Store settings, UPI ID "${saved.upi_id}", and Social links have been updated.`;
         statusEl.className = "status-msg status-ok";
       } catch (err) {
         statusEl.textContent = err.message;
@@ -865,6 +970,7 @@
           (u) => `
           <tr>
             <td><strong>${u.username}</strong></td>
+            <td><span class="cat-pill">${u.role === "standard" ? "Standard" : "Admin"}</span></td>
             <td><input type="password" class="inline-num" style="width: 200px;" placeholder="New password" data-user-pw="${u.username}" /></td>
             <td style="white-space: nowrap;">
               <button type="button" class="btn btn-outline btn-sm" data-save-user="${u.username}">Update Password</button>
@@ -882,13 +988,14 @@
       statusEl.className = "status-msg hidden";
       const username = document.getElementById("newAdminUser").value.trim();
       const password = document.getElementById("newAdminPass").value;
+      const role = document.getElementById("newAdminRole").value;
       try {
         await api("/api/admin/users", {
           method: "POST",
-          body: JSON.stringify({ username, password }),
+          body: JSON.stringify({ username, password, role }),
         });
         e.target.reset();
-        statusEl.textContent = `Admin user "${username}" ban gaya!`;
+        statusEl.textContent = `${role === "standard" ? "Standard" : "Admin"} user "${username}" created!`;
         statusEl.className = "status-msg status-ok";
         loadAdminUsers();
       } catch (err) {
@@ -904,7 +1011,7 @@
         const pwInput = saveBtn.closest("tr").querySelector("[data-user-pw]");
         const password = pwInput.value;
         if (password.length < 4) {
-          alert("Kam se kam 4 characters ka password daalein.");
+          alert("Please enter a password of at least 4 characters.");
           return;
         }
         try {
